@@ -1,0 +1,66 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VisionBench - AI Evaluation</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <aside class="sidebar" id="sidebar">
+
+        <div class="brand-area">
+            <div class="brand-circle">
+                <span class="vision">Vision</span>
+                <span class="bench">Bench</span>
+                <span class="brand-symbol">✦</span>
+            </div>
+            <p>AI Evaluation Platform</p>
+        </div>
+
+        <p class="menu-label">MAIN MENU</p>
+
+        <nav>
+            <button class="nav-link active" data-page="home">⌂ Home</button>
+            <button class="nav-link" data-page="images">▧ Generate Images</button>
+            <button class="nav-link" data-page="questions">✎ Generate Questions</button>
+            <button class="nav-link" data-page="evaluation">◈ Evaluate Models</button>
+            <button class="nav-link" data-page="dashboard">▥ Results Dashboard</button>
+        </nav>
+
+        <div class="recent">
+            <p class="menu-label">RECENT ACTIVITY</p>
+            <div id="recentList"></div>
+        </div>
+
+        <div class="sidebar-bottom">
+            <button class="theme-button" id="themeButton">
+                🌙 Switch to Dark Mode
+            </button>
+            <p>VisionBench v1.0</p>
+        </div>
+
+    </aside>
+
+
+    <div class="main-area">
+
+        <header class="topbar">
+            <button class="menu-button" id="menuButton">☰</button>
+            <span>VisionBench / Workspace</span>
+            <span class="status">● Demo Mode</span>
+        </header>
+
+        <main id="pageContent"></main>
+
+        <footer>
+            © 2026 VisionBench | AI-Powered Visual Benchmarking
+        </footer>
+
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
