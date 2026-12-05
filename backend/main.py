@@ -1,7 +1,9 @@
 
 
+
 import os
 import base64
+import json
 from pathlib import Path
 
 import requests
@@ -22,11 +24,22 @@ load_dotenv(ROOT_DIR / ".env")
 ACCOUNT_ID = os.getenv("CLOUDFLARE_ACCOUNT_ID")
 API_TOKEN = os.getenv("CLOUDFLARE_API_TOKEN")
 
+
+# Existing FLUX model configuration
 MODEL_ID = "@cf/black-forest-labs/flux-1-schnell"
 
 API_URL = (
     f"https://api.cloudflare.com/client/v4/accounts/"
     f"{ACCOUNT_ID}/ai/run/{MODEL_ID}"
+)
+
+
+# New Llama Vision model configuration
+VISION_MODEL_ID = "@cf/meta/llama-3.2-11b-vision-instruct"
+
+VISION_API_URL = (
+    f"https://api.cloudflare.com/client/v4/accounts/"
+    f"{ACCOUNT_ID}/ai/run/{VISION_MODEL_ID}"
 )
 
 
@@ -46,7 +59,7 @@ app.add_middleware(
 
 
 # =============================================
-# REQUEST MODEL
+# REQUEST MODELS
 # =============================================
 
 class ImageConfig(BaseModel):
@@ -61,6 +74,23 @@ class ImageConfig(BaseModel):
     )
 
     condition: str
+
+
+class QuestionConfig(BaseModel):
+
+    image_base64: str
+
+    domain: str
+
+    category: str
+
+    question_type: str
+
+    question_count: int = Field(
+        default=5,
+        ge=1,
+        le=20
+    )
 
 
 # =============================================
@@ -237,7 +267,7 @@ def generate_config(data: ImageConfig):
 
 
 # =============================================
-# GENERATE ACTUAL AI IMAGES
+# GENERATE ACTUAL AI IMAGES USING FLUX
 # =============================================
 
 @app.post("/generate-images")
@@ -365,3 +395,211 @@ def generate_images(data: ImageConfig):
 
         "generated_images": generated_images
     }
+
+
+# =============================================
+# AI QUESTION GENERATION USING LLAMA VISION
+# =============================================
+
+@app.post("/generate-questions")
+def generate_questions(data: QuestionConfig):
+
+    if not ACCOUNT_ID or not API_TOKEN:
+
+        raise HTTPException(
+            status_code=500,
+            detail="Cloudflare credentials are missing."
+        )
+
+    if not data.image_base64.strip():
+
+        raise HTTPException(
+            status_code=400,
+            detail="No image was provided."
+        )
+
+    # Prepare image data URI
+
+    image_data = data.image_base64.strip()
+
+    if not image_data.startswith("data:image/"):
+
+        image_data = f"data:image/png;base64,{image_data}"
+
+    prompt = f"""
+    You are an expert visual benchmarking question generator.
+
+    Analyze the supplied image carefully.
+
+    Domain: {data.domain}
+    Category: {data.category}
+    Question type: {data.question_type}
+
+    Generate exactly {data.question_count} distinct questions
+    based only on information clearly visible in the image.
+
+    For every question:
+    - Provide one concise expected answer.
+    - Do not invent objects or details.
+    - Keep answers grounded in visible evidence.
+    - Match the selected question type.
+    - Avoid duplicate questions.
+
+    Return ONLY valid JSON in this format:
+
+    {{
+        "questions": [
+            {{
+                "question": "Question text",
+                "expected_answer": "Answer text",
+                "question_type": "{data.question_type}"
+            }}
+        ]
+    }}
+    """
+
+    headers = {
+
+        "Authorization": f"Bearer {API_TOKEN}",
+
+        "Content-Type": "application/json"
+    }
+
+    try:
+
+        response = requests.post(
+
+            VISION_API_URL,
+
+            headers=headers,
+
+            json={
+
+                "messages": [
+
+                    {
+                        "role": "user",
+
+                        "content": [
+
+                            {
+                                "type": "text",
+
+                                "text": prompt
+                            },
+
+                            {
+                                "type": "image_url",
+
+                                "image_url": {
+                                    "url": image_data
+                                }
+                            }
+                        ]
+                    }
+                ],
+
+                "max_tokens": 2048,
+
+                "temperature": 0.2
+            },
+
+            timeout=120
+        )
+
+        if not response.ok:
+
+            raise HTTPException(
+                status_code=response.status_code,
+                detail=f"Llama API error: {response.text[:1000]}"
+            )
+
+        result = response.json()
+
+        model_output = (
+            result.get("result", {}).get("response")
+        )
+
+        if not model_output:
+
+            raise ValueError(
+                "Llama returned an empty response."
+            )
+
+        model_output = model_output.strip()
+
+        # Remove Markdown code fences if present
+
+        if model_output.startswith("```"):
+
+            model_output = model_output.split("\n", 1)[-1]
+
+            model_output = model_output.rsplit("```", 1)[0]
+
+        parsed_output = json.loads(model_output)
+
+        questions = parsed_output.get("questions", [])
+
+        if not isinstance(questions, list) or not questions:
+
+            raise ValueError(
+                "No valid questions were generated."
+            )
+
+        questions = questions[:data.question_count]
+
+        for item in questions:
+
+            if not isinstance(item, dict):
+
+                raise ValueError(
+                    "Invalid question format."
+                )
+
+            if not item.get("question") or not item.get("expected_answer"):
+
+                raise ValueError(
+                    "A question or expected answer is missing."
+                )
+
+        return {
+
+            "status": "success",
+
+            "domain": data.domain,
+
+            "category": data.category,
+
+            "question_type": data.question_type,
+
+            "question_count": len(questions),
+
+            "answer_status": "AI-generated, not human-verified",
+
+            "questions": questions
+        }
+
+    except HTTPException:
+
+        raise
+
+    except requests.exceptions.Timeout:
+
+        raise HTTPException(
+            status_code=504,
+            detail="Llama request timed out."
+        )
+
+    except requests.exceptions.RequestException:
+
+        raise HTTPException(
+            status_code=502,
+            detail="Could not connect to Cloudflare Llama API."
+        )
+
+    except (ValueError, json.JSONDecodeError) as error:
+
+        raise HTTPException(
+            status_code=502,
+            detail=f"Could not process Llama response: {str(error)}"
+        )
