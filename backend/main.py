@@ -1,4 +1,4 @@
-
+﻿
 import os
 import base64
 import json
@@ -13,7 +13,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from backend.evaluation import evaluate_image_question
+from backend.evaluation import evaluate_image_question, evaluate_model_results
 from backend.comparison import compare_models
 from backend.results_manager import (
     save_results,
@@ -46,6 +46,8 @@ def get_api_url(model):
 
 IMAGE_API_URL = get_api_url(IMAGE_MODEL)
 VISION_API_URL = get_api_url(VISION_MODEL)
+QWEN_MODEL_ID = '@cf/qwen/qwen3.8-27b'
+QWEN_API_URL = get_api_url(QWEN_MODEL_ID)
 
 
 # =============================================
@@ -79,6 +81,16 @@ class AnalyzeImageRequest(BaseModel):
     domain: str
     category: str
     condition: str
+
+
+class EvaluationQuestion(BaseModel):
+    question: str
+    expected_answer: str
+
+
+class EvaluationConfig(BaseModel):
+    image_base64: str
+    questions: list[EvaluationQuestion] = Field(min_length=1, max_length=20)
 
 class QuestionConfig(BaseModel):
     image_base64: str
@@ -963,91 +975,61 @@ def generate_questions(data: QuestionConfig):
     check_credentials()
 
     if not data.image_base64.strip():
-        raise HTTPException(
-            status_code=400,
-            detail="Image data is required"
-        )
+        raise HTTPException(status_code=400, detail="Image data is required")
 
-    _, image_data_uri = prepare_image(data.image_base64)
+    image_data = data.image_base64.strip()
+    if not image_data.startswith("data:image/"):
+        image_data = "data:image/png;base64," + image_data
 
     prompt = f"""
-    Analyze the given image for the domain: {data.domain}
-    Category: {data.category}
-
-    Generate exactly {data.question_count} questions.
-    Question type: {data.question_type}
-
-    Return ONLY valid JSON in this format:
-    {{
-        "questions": [
-            {{
-                "question": "Question text",
-                "expected_answer": "Correct answer"
-            }}
-        ]
-    }}
-    Do not include markdown or explanations.
-    """
+Analyze this image for domain: {data.domain}, category: {data.category}.
+Generate exactly {data.question_count} {data.question_type} visual questions.
+Return ONLY valid JSON:
+{{"questions":[{{"question":"...","expected_answer":"...","question_type":"..."}}]}}
+Do not include markdown or explanations.
+"""
 
     try:
         response = requests.post(
-            VISION_API_URL,
+            QWEN_API_URL,
             headers=get_headers(),
             json={
-                "prompt": prompt,
-                "image": image_data_uri,
+                "messages": [{
+                    "role": "user",
+                    "content": [
+                        {"type": "text", "text": prompt},
+                        {"type": "image_url", "image_url": {"url": image_data}}
+                    ]
+                }],
                 "max_tokens": 2048,
                 "temperature": 0.2
             },
-            timeout=180
+            timeout=120
         )
 
         if not response.ok:
-            raise HTTPException(
-                status_code=response.status_code,
-                detail=response.text
-            )
+            raise HTTPException(status_code=response.status_code, detail=response.text)
 
         result = response.json()
-        vision_output = result.get("result", {})
+        output = result.get("result", {})
+        answer = (
+            output.get("response", "") if isinstance(output, dict)
+            else output if isinstance(output, str)
+            else result.get("response", "")
+        )
 
-        if isinstance(vision_output, dict):
-            answer = (
-                vision_output.get("response")
-                or vision_output.get("description")
-                or vision_output.get("text")
-                or ""
-            )
-        elif isinstance(vision_output, str):
-            answer = vision_output
-        else:
-            answer = ""
-
-        cleaned = re.sub(
-            r"```(?:json)?|```",
-            "",
-            answer,
-            flags=re.IGNORECASE
-        ).strip()
-
+        cleaned = re.sub(r"```(?:json)?|```", "", answer, flags=re.IGNORECASE).strip()
         match = re.search(r"\{[\s\S]*\}", cleaned)
-
         if not match:
             raise ValueError("AI did not return valid JSON")
 
-        parsed = json.loads(match.group())
-        questions = parsed.get("questions", [])
-
+        questions = json.loads(match.group()).get("questions", [])
         if not isinstance(questions, list) or len(questions) != data.question_count:
             raise ValueError("AI returned an incorrect number of questions")
 
         for question in questions:
-            if not isinstance(question, dict):
-                raise ValueError("Invalid question format")
-
-            if not question.get("question") or not question.get("expected_answer"):
-                raise ValueError("Question or expected answer is missing")
-
+            if not isinstance(question, dict) or not question.get("question") or not question.get("expected_answer"):
+                raise ValueError("Invalid question or expected answer")
             question["question_type"] = data.question_type
 
         return {
@@ -1062,27 +1044,40 @@ def generate_questions(data: QuestionConfig):
 
     except HTTPException:
         raise
-
     except requests.exceptions.Timeout:
-        raise HTTPException(
-            status_code=504,
-            detail="Question generation timed out"
-        )
-
+        raise HTTPException(status_code=504, detail="Question generation timed out")
     except requests.exceptions.RequestException as error:
-        raise HTTPException(
-            status_code=502,
-            detail=f"Question generation API error: {str(error)}"
-        )
-
+        raise HTTPException(status_code=502, detail=f"Qwen API error: {str(error)}")
     except (ValueError, TypeError) as error:
-        raise HTTPException(
-            status_code=502,
-            detail=f"Could not process AI response: {str(error)}"
+        raise HTTPException(status_code=502, detail=f"Could not process AI response: {str(error)}")
+@app.post("/evaluate-model")
+def evaluate_model(data: EvaluationConfig):
+    results = []
+
+    for item in data.questions:
+        result = evaluate_image_question(
+            data.image_base64,
+            item.question,
+            item.expected_answer
         )
 
-    except Exception as error:
-        raise HTTPException(
-            status_code=500,
-            detail=str(error)
-        )
+        if not result.get("success"):
+            raise HTTPException(
+                status_code=502,
+                detail=result.get("error", "Model evaluation failed.")
+            )
+
+        results.append(result)
+
+    evaluation = evaluate_model_results(results)
+
+    return {
+        "status": "success",
+        "model_name": results[0]["model_name"],
+        "total_questions": evaluation["total_questions"],
+        "exact_matches": evaluation["exact_matches"],
+        "accuracy": evaluation["accuracy"],
+        "average_similarity": evaluation["average_similarity"],
+        "results": evaluation["results"]
+    }
+

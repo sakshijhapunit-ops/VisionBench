@@ -1,4 +1,4 @@
-
+﻿
 // =============================================
 // VISIONBENCH - SCRIPT.JS
 // AI IMAGE + QUESTION GENERATION + EVALUATION
@@ -92,7 +92,7 @@ function homePage() {
 
             <button class="primary-button"
                 onclick="openPage('images')">
-                Get Started →
+                Get Started ΓåÆ
             </button>
         </section>
 
@@ -100,27 +100,27 @@ function homePage() {
 
         <section class="feature-grid">
             <div class="feature-card">
-                <h3>▧ Generate Images</h3>
+                <h3>Γûº Generate Images</h3>
                 <p>Create AI-generated synthetic images.</p>
-                <button onclick="openPage('images')">Explore →</button>
+                <button onclick="openPage('images')">Explore ΓåÆ</button>
             </div>
 
             <div class="feature-card">
-                <h3>✎ Generate Questions</h3>
+                <h3>Γ£Ä Generate Questions</h3>
                 <p>Create visual questions with expected answers.</p>
-                <button onclick="openPage('images')">Explore →</button>
+                <button onclick="openPage('images')">Explore ΓåÆ</button>
             </div>
 
             <div class="feature-card">
-                <h3>◈ Evaluate Models</h3>
+                <h3>Γùê Evaluate Models</h3>
                 <p>Evaluate AI vision model responses.</p>
-                <button onclick="openPage('evaluation')">Explore →</button>
+                <button onclick="openPage('evaluation')">Explore ΓåÆ</button>
             </div>
 
             <div class="feature-card">
-                <h3>▥ Results Dashboard</h3>
+                <h3>ΓûÑ Results Dashboard</h3>
                 <p>View your project progress.</p>
-                <button onclick="openPage('dashboard')">Explore →</button>
+                <button onclick="openPage('dashboard')">Explore ΓåÆ</button>
             </div>
         </section>
 
@@ -338,7 +338,7 @@ function displayGeneratedImages() {
                     onclick="generateQuestions(${index})"
                     ${image.questions.length ? "disabled" : ""}
                 >
-                    ${image.questions.length ? "Questions Generated ✓" : "Generate Questions"}
+                    ${image.questions.length ? "Questions Generated Γ£ô" : "Generate Questions"}
                 </button>
 
                 <div id="questionsForImage${index}">
@@ -452,29 +452,22 @@ async function generateQuestions(imageIndex) {
     `;
 
     try {
-        const response = await fetch(`${API_URL}/analyze-image`, {
+        const response = await fetch(`${API_URL}/generate-questions`, {
             method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
+            headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
                 image_base64: image.image_base64,
-                domain: image.domain,
-                category: image.category,
-                condition: image.condition
+                domain: image.domain || currentDomain || "Agriculture",
+                category: image.category || currentCategory || "General",
+                question_type: "Visual Understanding",
+                question_count: 5
             })
         });
 
         const data = await response.json();
 
         if (!response.ok) {
-            const detail = data.detail;
-
-            throw new Error(
-                typeof detail === "string"
-                    ? detail
-                    : JSON.stringify(detail || data)
-            );
+            throw new Error(data.detail || "Question generation failed.");
         }
 
         const questions = extractQuestions(data);
@@ -487,7 +480,7 @@ async function generateQuestions(imageIndex) {
 
         image.questions = questions.map((item, index) => ({
             id: `${imageIndex}-${index}`,
-            type: item.type || "Visual Understanding",
+            type: item.question_type || item.type || "Visual Understanding",
             question: item.question || item.q || "",
             expected_answer:
                 item.expected_answer || item.answer || item.a || "",
@@ -501,7 +494,7 @@ async function generateQuestions(imageIndex) {
         questionTotal = generatedQuestions.length;
 
         result.innerHTML = renderQuestionList(image.questions);
-        button.textContent = "Questions Generated ✓";
+        button.textContent = "Questions Generated Γ£ô";
 
     } catch (error) {
         console.error("Question Generation Error:", error);
@@ -544,7 +537,7 @@ function renderQuestionList(questions) {
 
                     <button class="primary-button"
                         onclick="openQuestionDetail('${item.id}')">
-                        View Answer →
+                        View Answer ΓåÆ
                     </button>
                 </div>
             `).join("")}
@@ -586,7 +579,7 @@ function openQuestionDetail(questionId) {
 
             <button class="primary-button"
                 onclick="openPage('questions')">
-                ← Back to Questions
+                ΓåÉ Back to Questions
             </button>
         </section>
     `;
@@ -1072,7 +1065,7 @@ function renderRecent() {
 
         const button = document.createElement("button");
         button.className = "recent-item";
-        button.textContent = "• " + pageNames[page];
+        button.textContent = "ΓÇó " + pageNames[page];
 
         button.addEventListener("click", () => openPage(page));
 
@@ -1110,8 +1103,8 @@ function setTheme(isDark) {
 
     if (themeButton) {
         themeButton.textContent = isDark
-            ? "☀️ Switch to Light Mode"
-            : "🌙 Switch to Dark Mode";
+            ? "ΓÿÇ∩╕Å Switch to Light Mode"
+            : "≡ƒîÖ Switch to Dark Mode";
     }
 
     localStorage.setItem(
@@ -1143,3 +1136,4 @@ document.querySelectorAll(".nav-link").forEach(button => {
 });
 
 openPage("home");
+
