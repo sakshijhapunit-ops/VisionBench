@@ -11,7 +11,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
-
+from backend.evaluation import evaluate_image_question, evaluate_model_results
 
 # =============================================
 # ENVIRONMENT CONFIGURATION
@@ -35,8 +35,7 @@ API_URL = (
 
 
 # New Llama Vision model configuration
-VISION_MODEL_ID = "@cf/meta/llama-3.2-11b-vision-instruct"
-
+VISION_MODEL_ID = "@cf/qwen/qwen3.8-27b"
 VISION_API_URL = (
     f"https://api.cloudflare.com/client/v4/accounts/"
     f"{ACCOUNT_ID}/ai/run/{VISION_MODEL_ID}"
@@ -91,7 +90,17 @@ class QuestionConfig(BaseModel):
         ge=1,
         le=20
     )
+class EvaluationQuestion(BaseModel):
+    question: str
+    expected_answer: str
 
+
+class EvaluationConfig(BaseModel):
+    image_base64: str
+    questions: list[EvaluationQuestion] = Field(
+        min_length=1,
+        max_length=20
+    )
 
 # =============================================
 # HEALTH CHECK
@@ -326,6 +335,7 @@ def generate_images(data: ImageConfig):
             if "application/json" in content_type:
 
                 result = response.json()
+                print("QWEN RESPONSE:", result)
 
                 image_base64 = (
                     result.get("result", {}).get("image")
@@ -511,19 +521,22 @@ def generate_questions(data: QuestionConfig):
 
             raise HTTPException(
                 status_code=response.status_code,
-                detail=f"Llama API error: {response.text[:1000]}"
+                detail=f"Qwen API error: {response.text[:1000]}"
             )
 
         result = response.json()
+        print("QWEN QUESTION RESPONSE:", result)
 
         model_output = (
             result.get("result", {}).get("response")
+            or result.get("response")
+            or result.get("result", {}).get("text")
         )
 
         if not model_output:
 
             raise ValueError(
-                "Llama returned an empty response."
+                "Qwen returned an empty response."
             )
 
         model_output = model_output.strip()
@@ -587,19 +600,56 @@ def generate_questions(data: QuestionConfig):
 
         raise HTTPException(
             status_code=504,
-            detail="Llama request timed out."
+            detail="Qwen request timed out."
         )
 
     except requests.exceptions.RequestException:
 
         raise HTTPException(
             status_code=502,
-            detail="Could not connect to Cloudflare Llama API."
+            detail="Could not connect to Cloudflare Qwen API."
         )
 
     except (ValueError, json.JSONDecodeError) as error:
 
         raise HTTPException(
             status_code=502,
-            detail=f"Could not process Llama response: {str(error)}"
+            detail=f"Could not process Qwen response: {str(error)}"
         )
+
+# =============================================
+# MODEL EVALUATION
+# =============================================
+
+@app.post("/evaluate-model")
+def evaluate_model(data: EvaluationConfig):
+
+    results = []
+
+    for item in data.questions:
+
+        result = evaluate_image_question(
+            data.image_base64,
+            item.question,
+            item.expected_answer
+        )
+
+        if not result.get("success"):
+            raise HTTPException(
+                status_code=502,
+                detail=result.get("error", "Model evaluation failed.")
+            )
+
+        results.append(result)
+
+    evaluation = evaluate_model_results(results)
+
+    return {
+        "status": "success",
+        "model_name": results[0]["model_name"],
+        "total_questions": evaluation["total_questions"],
+        "exact_matches": evaluation["exact_matches"],
+        "accuracy": evaluation["accuracy"],
+        "average_similarity": evaluation["average_similarity"],
+        "results": evaluation["results"]
+    }
