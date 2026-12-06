@@ -15,7 +15,7 @@ let currentDomain = "Agriculture";
 let currentCategory = "Crop Disease Detection";
 let evaluationResults = {};
 
-const API_URL = "http://127.0.0.1:8000";
+const API_URL = "https://visionbench-s8l7.onrender.com";
 
 const pageNames = {
     home: "Home",
