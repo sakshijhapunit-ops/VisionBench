@@ -1,11 +1,7 @@
 
 // =============================================
-// VISIONBENCH - COMPLETE SCRIPT.JS
-// =============================================
-
-
-// =============================================
-// PROJECT DATA
+// VISIONBENCH - SCRIPT.JS
+// AI IMAGE + QUESTION GENERATION + EVALUATION
 // =============================================
 
 let imageTotal = 0;
@@ -13,25 +9,27 @@ let questionTotal = 0;
 let modelsSelectedTotal = 0;
 
 let generatedImages = [];
+let generatedQuestions = [];
 
 let currentDomain = "Agriculture";
 let currentCategory = "Crop Disease Detection";
+let evaluationResults = {};
+
+const API_URL = "http://127.0.0.1:8000";
 
 const pageNames = {
     home: "Home",
     images: "Generate Images",
-    questions: "Generate Questions",
+    questions: "Generated Questions",
     evaluation: "Evaluate Models",
     dashboard: "Results Dashboard"
 };
-
 
 // =============================================
 // DOMAIN AND CATEGORY DATA
 // =============================================
 
 const domainCategories = {
-
     "Agriculture": [
         "Crop Disease Detection",
         "Plant Identification",
@@ -71,144 +69,15 @@ const domainCategories = {
         "Text Recognition (OCR)",
         "Table Extraction"
     ]
-
 };
-
-
-// =============================================
-// DEMO QUESTION AND ANSWER BANK
-// =============================================
-
-const questionBank = {
-
-    "Agriculture": [
-        {
-            q: "What crop is visible in the image?",
-            a: "Tomato plant (example answer)"
-        },
-        {
-            q: "What disease symptoms are visible?",
-            a: "Brown spots on leaves (example answer)"
-        },
-        {
-            q: "Which part of the plant is affected?",
-            a: "Leaves (example answer)"
-        },
-        {
-            q: "Is the plant showing signs of disease?",
-            a: "Yes (example answer)"
-        },
-        {
-            q: "What is the main object in the image?",
-            a: "Tomato plant (example answer)"
-        }
-    ],
-
-    "Industrial": [
-        {
-            q: "Is a visible product defect present?",
-            a: "Yes (example answer)"
-        },
-        {
-            q: "Which part shows the defect?",
-            a: "Product surface (example answer)"
-        },
-        {
-            q: "What type of defect is visible?",
-            a: "Surface scratch (example answer)"
-        },
-        {
-            q: "Is the product quality acceptable?",
-            a: "No (example answer)"
-        },
-        {
-            q: "What is the main object?",
-            a: "Industrial component (example answer)"
-        }
-    ],
-
-    "Road & Traffic": [
-        {
-            q: "Which vehicles are visible?",
-            a: "Cars and motorcycles (example answer)"
-        },
-        {
-            q: "Is a traffic sign visible?",
-            a: "Yes (example answer)"
-        },
-        {
-            q: "How many vehicles are visible?",
-            a: "3 (example answer)"
-        },
-        {
-            q: "Is a pedestrian visible?",
-            a: "Yes (example answer)"
-        },
-        {
-            q: "What is the scene?",
-            a: "Road intersection (example answer)"
-        }
-    ],
-
-    "Retail": [
-        {
-            q: "What product is visible?",
-            a: "Packaged food product (example answer)"
-        },
-        {
-            q: "Is a price tag visible?",
-            a: "Yes (example answer)"
-        },
-        {
-            q: "Is the shelf stocked?",
-            a: "Yes (example answer)"
-        },
-        {
-            q: "How many products are visible?",
-            a: "5 (example answer)"
-        },
-        {
-            q: "What is the main scene?",
-            a: "Retail store shelf (example answer)"
-        }
-    ],
-
-    "Documents": [
-        {
-            q: "What type of document is visible?",
-            a: "Invoice (example answer)"
-        },
-        {
-            q: "Is printed text visible?",
-            a: "Yes (example answer)"
-        },
-        {
-            q: "Is a date present?",
-            a: "Yes (example answer)"
-        },
-        {
-            q: "What is the document's main purpose?",
-            a: "Recording a transaction (example answer)"
-        },
-        {
-            q: "Is a table visible?",
-            a: "Yes (example answer)"
-        }
-    ]
-
-};
-
 
 // =============================================
 // HOME PAGE
 // =============================================
 
 function homePage() {
-
     return `
-
         <section class="hero">
-
             <p class="menu-label">WELCOME TO VISIONBENCH</p>
 
             <h1>
@@ -225,1142 +94,1052 @@ function homePage() {
                 onclick="openPage('images')">
                 Get Started →
             </button>
-
         </section>
-
 
         <h2>Explore VisionBench</h2>
 
         <section class="feature-grid">
-
             <div class="feature-card">
                 <h3>▧ Generate Images</h3>
                 <p>Create AI-generated synthetic images.</p>
-                <button onclick="openPage('images')">
-                    Explore →
-                </button>
+                <button onclick="openPage('images')">Explore →</button>
             </div>
-
 
             <div class="feature-card">
                 <h3>✎ Generate Questions</h3>
                 <p>Create visual questions with expected answers.</p>
-                <button onclick="openPage('questions')">
-                    Explore →
-                </button>
+                <button onclick="openPage('images')">Explore →</button>
             </div>
-
 
             <div class="feature-card">
                 <h3>◈ Evaluate Models</h3>
-                <p>Prepare AI model benchmarking tests.</p>
-                <button onclick="openPage('evaluation')">
-                    Explore →
-                </button>
+                <p>Evaluate AI vision model responses.</p>
+                <button onclick="openPage('evaluation')">Explore →</button>
             </div>
-
 
             <div class="feature-card">
                 <h3>▥ Results Dashboard</h3>
                 <p>View your project progress.</p>
-                <button onclick="openPage('dashboard')">
-                    Explore →
-                </button>
+                <button onclick="openPage('dashboard')">Explore →</button>
             </div>
-
         </section>
 
-
         <section class="panel">
-
             <h2>About VisionBench</h2>
-
             <p>
                 VisionBench tests AI vision models across
                 Agriculture, Industrial, Road & Traffic, Retail
                 and Documents under different visual conditions.
             </p>
-
         </section>
-
     `;
-
 }
-
 
 // =============================================
 // GENERATE IMAGES PAGE
 // =============================================
 
 function imagesPage() {
-
     return `
-
         <section class="page-heading">
-
             <h1>Generate Images</h1>
-
-            <p>Generate synthetic images using AI.</p>
-
+            <p>Create synthetic images for visual AI benchmarking.</p>
         </section>
-
 
         <section class="panel">
-
-            <label>Image Domain</label>
-
+            <label for="imageDomain">Select Domain</label>
             <select id="imageDomain">
-
-                ${Object.keys(domainCategories).map(domain =>
-
-                    `<option value="${domain}"
-                    ${domain === currentDomain ? "selected" : ""}>
-                    ${domain}
-                    </option>`
-
-                ).join("")}
-
+                ${Object.keys(domainCategories).map(domain => `
+                    <option value="${domain}" ${domain === currentDomain ? "selected" : ""}>
+                        ${domain}
+                    </option>
+                `).join("")}
             </select>
 
-
-            <label>Image Category</label>
-
-            <select id="imageCategory"></select>
-
-
-            <label>Number of Images (Maximum 3)</label>
-
-            <input
-                type="number"
-                id="imageCount"
-                min="1"
-                max="3"
-                value="1"
-            >
-
-
-            <label>Visual Condition</label>
-
-            <select id="imageCondition">
-
-                <option value="Normal Lighting">
-                    Normal Lighting
-                </option>
-
-                <option value="Low Lighting">
-                    Low Lighting
-                </option>
-
-                <option value="Blur">
-                    Blur
-                </option>
-
-                <option value="Partial Visibility">
-                    Partial Visibility / Occlusion
-                </option>
-
-                <option value="Different Backgrounds">
-                    Different Backgrounds
-                </option>
-
+            <label for="imageCategory">Select Category</label>
+            <select id="imageCategory">
+                ${(domainCategories[currentDomain] || []).map(category => `
+                    <option value="${category}" ${category === currentCategory ? "selected" : ""}>
+                        ${category}
+                    </option>
+                `).join("")}
             </select>
 
+            <label for="imageCount">Number of Images (1-3)</label>
+            <input id="imageCount" type="number" min="1" max="3" value="1">
 
-            <button class="primary-button"
-                id="generateImageButton"
+            <label for="imageCondition">Image Condition / Prompt</label>
+            <textarea id="imageCondition" rows="3"
+                placeholder="Describe the visual condition, e.g. healthy crop, damaged leaf, low lighting..."></textarea>
+
+            <button class="primary-button" id="generateImageButton"
                 onclick="generateImages()">
-
                 Generate Images
-
             </button>
 
-
             <div id="imageResults"></div>
-
         </section>
-
     `;
-
 }
 
-
 // =============================================
-// UPDATE CATEGORY DROPDOWN
+// UPDATE CATEGORY OPTIONS
 // =============================================
 
 function updateCategoryOptions() {
-
-    const domainSelect =
-        document.getElementById("imageDomain");
-
-    const categorySelect =
-        document.getElementById("imageCategory");
+    const domainSelect = document.getElementById("imageDomain");
+    const categorySelect = document.getElementById("imageCategory");
 
     if (!domainSelect || !categorySelect) return;
 
     currentDomain = domainSelect.value;
+    const categories = domainCategories[currentDomain] || [];
 
-    const categories = domainCategories[currentDomain];
-
-    categorySelect.innerHTML = "";
-
-    categories.forEach(category => {
-
-        const option = document.createElement("option");
-
-        option.value = category;
-        option.textContent = category;
-
-        categorySelect.appendChild(option);
-
-    });
+    categorySelect.innerHTML = categories.map(category => `
+        <option value="${category}">${category}</option>
+    `).join("");
 
     if (categories.includes(currentCategory)) {
-
         categorySelect.value = currentCategory;
-
     } else {
-
-        currentCategory = categories[0];
-
+        currentCategory = categories[0] || "";
         categorySelect.value = currentCategory;
-
     }
-
 }
 
-
 // =============================================
-// GENERATE ACTUAL AI IMAGES
+// GENERATE AI IMAGES
 // =============================================
 
 async function generateImages() {
+    const domain = document.getElementById("imageDomain").value;
+    const category = document.getElementById("imageCategory").value;
+    const count = Number(document.getElementById("imageCount").value);
+    const condition = document.getElementById("imageCondition").value;
 
-    const domain =
-        document.getElementById("imageDomain").value;
-
-    const category =
-        document.getElementById("imageCategory").value;
-
-    const count =
-        Number(document.getElementById("imageCount").value);
-
-    const condition =
-        document.getElementById("imageCondition").value;
-
-    const result =
-        document.getElementById("imageResults");
-
-    const button =
-        document.getElementById("generateImageButton");
-
-
-    // Validate image count
+    const result = document.getElementById("imageResults");
+    const button = document.getElementById("generateImageButton");
 
     if (!Number.isInteger(count) || count < 1 || count > 3) {
-
-        result.textContent =
-            "Please select between 1 and 3 images.";
-
+        result.textContent = "Please select between 1 and 3 images.";
         return;
-
     }
 
-
     button.disabled = true;
-
     button.textContent = "Generating Images...";
 
     result.innerHTML = `
         <div class="result-box">
             <h3>Generating AI Images...</h3>
-            <p>Please wait. This may take a little time.</p>
+            <p>Please wait.</p>
         </div>
     `;
 
-
     try {
-
-        // Connect to actual image generation endpoint
-
-        const response = await fetch(
-            "http://127.0.0.1:8000/generate-images",
-            {
-                method: "POST",
-
-                headers: {
-                    "Content-Type": "application/json"
-                },
-
-                body: JSON.stringify({
-
-                    domain: domain,
-
-                    category: category,
-
-                    image_count: count,
-
-                    condition: condition
-
-                })
-
-            }
-        );
-
+        const response = await fetch(`${API_URL}/generate-images`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                domain,
+                category,
+                image_count: count,
+                condition
+            })
+        });
 
         const data = await response.json();
 
-
         if (!response.ok) {
-
             throw new Error(
-                data.detail || "Image generation failed."
+                typeof data.detail === "string"
+                    ? data.detail
+                    : JSON.stringify(data.detail || data)
             );
-
         }
 
-
-        if (
-            !data.generated_images ||
-            data.generated_images.length === 0
-        ) {
-
-            throw new Error(
-                "Backend did not return any generated images."
-            );
-
+        if (!data.generated_images || data.generated_images.length === 0) {
+            throw new Error("Backend did not return generated images.");
         }
 
+        generatedImages = data.generated_images.map((image, index) => ({
+            ...image,
+            id: index,
+            domain,
+            category,
+            condition,
+            questions: [],
+            analyzing: false
+        }));
 
-        // Save generated image data
-
-        generatedImages = data.generated_images;
-
+        generatedQuestions = [];
+        questionTotal = 0;
         imageTotal = generatedImages.length;
+        evaluationResults = {};
 
         currentDomain = domain;
-
         currentCategory = category;
 
+        displayGeneratedImages();
 
-        // Display generated images
-
-        const imageHTML = generatedImages.map((image, index) => {
-
-            const imageSource =
-                image.data_uri ||
-                "data:image/jpeg;base64," + image.image_base64;
-
-            return `
-
-                <div class="result-box">
-
-                    <h3>Generated Image ${index + 1}</h3>
-
-                    <img
-                        src="${imageSource}"
-                        alt="AI generated ${category}"
-                        style="
-                            width: 100%;
-                            max-width: 500px;
-                            height: auto;
-                            border-radius: 12px;
-                            display: block;
-                            margin-top: 15px;
-                        "
-                    >
-
-                    <p>
-                        <b>Domain:</b> ${domain}
-                    </p>
-
-                    <p>
-                        <b>Category:</b> ${category}
-                    </p>
-
-                    <p>
-                        <b>Condition:</b> ${condition}
-                    </p>
-
-                </div>
-
-            `;
-
-        }).join("");
-
-
+    } catch (error) {
         result.innerHTML = `
-
             <div class="result-box">
-
-                <h2>AI Images Generated Successfully!</h2>
-
-                <p>
-                    <b>Domain:</b> ${domain}
-                </p>
-
-                <p>
-                    <b>Category:</b> ${category}
-                </p>
-
-                <p>
-                    <b>Images Generated:</b> ${imageTotal}
-                </p>
-
-                <p>
-                    <b>Visual Condition:</b> ${condition}
-                </p>
-
-            </div>
-
-            <h2>Generated Images</h2>
-
-            ${imageHTML}
-
-        `;
-
-
-    }
-
-    catch (error) {
-
-        result.innerHTML = `
-
-            <div class="result-box">
-
                 <h3>Image Generation Error</h3>
-
-                <p>${error.message}</p>
-
-                <p>
-                    Check whether your backend is running
-                    and Cloudflare API is configured correctly.
-                </p>
-
+                <p>${escapeHTML(error.message)}</p>
+                <p>Check whether your backend is running.</p>
             </div>
-
         `;
 
-        console.error(
-            "VisionBench image generation error:",
-            error
-        );
+        console.error(error);
 
-    }
-
-    finally {
-
+    } finally {
         button.disabled = false;
-
         button.textContent = "Generate Images";
-
     }
-
 }
 
+// =============================================
+// DISPLAY GENERATED IMAGES
+// =============================================
+
+function displayGeneratedImages() {
+    const result = document.getElementById("imageResults");
+    if (!result) return;
+
+    const imageHTML = generatedImages.map((image, index) => {
+        const imageSource = getImageSource(image);
+
+        return `
+            <div class="result-box">
+                <h3>Generated Image ${index + 1}</h3>
+
+                <img
+                    src="${escapeHTML(imageSource)}"
+                    alt="AI generated image"
+                    style="
+                        width:100%;
+                        max-width:500px;
+                        height:auto;
+                        border-radius:12px;
+                        display:block;
+                        margin-top:15px;
+                    "
+                >
+
+                <p><b>Domain:</b> ${escapeHTML(image.domain)}</p>
+                <p><b>Category:</b> ${escapeHTML(image.category)}</p>
+                <p><b>Condition:</b> ${escapeHTML(image.condition)}</p>
+
+                <button
+                    class="primary-button"
+                    id="questionButton${index}"
+                    onclick="generateQuestions(${index})"
+                    ${image.questions.length ? "disabled" : ""}
+                >
+                    ${image.questions.length ? "Questions Generated ✓" : "Generate Questions"}
+                </button>
+
+                <div id="questionsForImage${index}">
+                    ${image.questions.length
+                        ? renderQuestionList(image.questions)
+                        : ""}
+                </div>
+            </div>
+        `;
+    }).join("");
+
+    result.innerHTML = `
+        <div class="result-box">
+            <h2>AI Images Generated Successfully!</h2>
+            <p><b>Images:</b> ${imageTotal}</p>
+            <p><b>Domain:</b> ${escapeHTML(currentDomain)}</p>
+            <p><b>Category:</b> ${escapeHTML(currentCategory)}</p>
+        </div>
+
+        <h2>Generated Images</h2>
+        ${imageHTML}
+    `;
+}
 
 // =============================================
-// GENERATE QUESTIONS PAGE
+// IMAGE SOURCE HELPER
+// =============================================
+
+function getImageSource(image) {
+    if (image.data_uri) return image.data_uri;
+
+    if (image.image_base64) {
+        return "data:image/jpeg;base64," + image.image_base64;
+    }
+
+    return "";
+}
+
+// =============================================
+// EXTRACT QUESTIONS FROM BACKEND RESPONSE
+// =============================================
+
+function extractQuestions(data) {
+    let content =
+        data?.questions ||
+        data?.result?.questions ||
+        data?.response ||
+        data?.result?.response ||
+        data?.result?.text ||
+        data?.text ||
+        data?.result;
+
+    if (typeof content === "string") {
+        content = content
+            .replace(/```json/gi, "")
+            .replace(/```/g, "")
+            .trim();
+
+        try {
+            content = JSON.parse(content);
+        } catch (error) {
+            console.log("AI returned non-JSON text:", content);
+            return [];
+        }
+    }
+
+    if (Array.isArray(content)) {
+        return content;
+    }
+
+    if (content && Array.isArray(content.questions)) {
+        return content.questions;
+    }
+
+    if (content && content.result &&
+        Array.isArray(content.result.questions)) {
+        return content.result.questions;
+    }
+
+    return [];
+}
+
+// =============================================
+// GENERATE QUESTIONS FOR EACH IMAGE
+// =============================================
+
+async function generateQuestions(imageIndex) {
+    const image = generatedImages[imageIndex];
+
+    if (!image) {
+        alert("Image not found. Generate an image first.");
+        return;
+    }
+
+    const button = document.getElementById(`questionButton${imageIndex}`);
+    const result = document.getElementById(`questionsForImage${imageIndex}`);
+
+    if (!image.image_base64) {
+        result.innerHTML = "<p>Image data is missing. Please generate the image again.</p>";
+        return;
+    }
+
+    button.disabled = true;
+    button.textContent = "Analysing Image...";
+
+    result.innerHTML = `
+        <div class="result-box">
+            <h3>AI is analysing your image...</h3>
+            <p>Generating questions and expected answers. Please wait.</p>
+        </div>
+    `;
+
+    try {
+        const response = await fetch(`${API_URL}/analyze-image`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                image_base64: image.image_base64,
+                domain: image.domain,
+                category: image.category,
+                condition: image.condition
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            const detail = data.detail;
+
+            throw new Error(
+                typeof detail === "string"
+                    ? detail
+                    : JSON.stringify(detail || data)
+            );
+        }
+
+        const questions = extractQuestions(data);
+
+        if (questions.length !== 5) {
+            throw new Error(
+                `Expected 5 questions, but received ${questions.length}.`
+            );
+        }
+
+        image.questions = questions.map((item, index) => ({
+            id: `${imageIndex}-${index}`,
+            type: item.type || "Visual Understanding",
+            question: item.question || item.q || "",
+            expected_answer:
+                item.expected_answer || item.answer || item.a || "",
+            image_base64: image.image_base64
+        }));
+
+        generatedQuestions = generatedImages.flatMap(
+            item => item.questions || []
+        );
+
+        questionTotal = generatedQuestions.length;
+
+        result.innerHTML = renderQuestionList(image.questions);
+        button.textContent = "Questions Generated ✓";
+
+    } catch (error) {
+        console.error("Question Generation Error:", error);
+
+        result.innerHTML = `
+            <div class="result-box">
+                <h3>Question Generation Error</h3>
+                <p>${escapeHTML(error.message)}</p>
+            </div>
+        `;
+
+        button.disabled = false;
+        button.textContent = "Try Again";
+    }
+}
+
+// =============================================
+// RENDER QUESTION LIST
+// =============================================
+
+function renderQuestionList(questions) {
+    if (!questions || !questions.length) return "";
+
+    return `
+        <div class="result-box">
+            <h3>AI Generated Questions</h3>
+
+            ${questions.map((item, index) => `
+                <div class="question-card"
+                    style="
+                        padding:15px;
+                        margin:12px 0;
+                        border:1px solid #8885;
+                        border-radius:10px;
+                    ">
+
+                    <p><b>Question ${index + 1}</b></p>
+                    <p>${escapeHTML(item.question)}</p>
+                    <p><b>Type:</b> ${escapeHTML(item.type)}</p>
+
+                    <button class="primary-button"
+                        onclick="openQuestionDetail('${item.id}')">
+                        View Answer →
+                    </button>
+                </div>
+            `).join("")}
+        </div>
+    `;
+}
+
+// =============================================
+// QUESTION DETAIL VIEW
+// =============================================
+
+function openQuestionDetail(questionId) {
+    const question = generatedQuestions.find(
+        item => item.id === questionId
+    );
+
+    if (!question) return;
+
+    const content = document.getElementById("pageContent");
+
+    content.innerHTML = `
+        <section class="page-heading">
+            <h1>Question Details</h1>
+            <p>AI-generated question and expected answer.</p>
+        </section>
+
+        <section class="panel">
+            <h2>${escapeHTML(question.question)}</h2>
+
+            <p>
+                <b>Question Type:</b>
+                ${escapeHTML(question.type)}
+            </p>
+
+            <div class="result-box">
+                <h3>Expected Answer</h3>
+                <p>${escapeHTML(question.expected_answer)}</p>
+            </div>
+
+            <button class="primary-button"
+                onclick="openPage('questions')">
+                ← Back to Questions
+            </button>
+        </section>
+    `;
+
+    document.querySelectorAll(".nav-link").forEach(button => {
+        button.classList.remove("active");
+    });
+
+    window.scrollTo(0, 0);
+}
+
+// =============================================
+// QUESTIONS PAGE
 // =============================================
 
 function questionsPage() {
+    const allQuestions = generatedImages.flatMap(
+        image => image.questions || []
+    );
 
     return `
-
         <section class="page-heading">
-
-            <h1>Generate Questions</h1>
-
-            <p>
-                Generate visual questions with expected answers.
-            </p>
-
+            <h1>Generated Questions</h1>
+            <p>Questions generated by analysing your images.</p>
         </section>
-
 
         <section class="panel">
+            <h2>Question Summary</h2>
+            <p><b>Total Questions:</b> ${allQuestions.length}</p>
 
-            <label>Selected Domain</label>
-
-            <select id="questionDomain">
-
-                ${Object.keys(domainCategories).map(domain =>
-
-                    `<option value="${domain}"
-                    ${domain === currentDomain ? "selected" : ""}>
-                    ${domain}
-                    </option>`
-
-                ).join("")}
-
-            </select>
-
-
-            <label>Question Type</label>
-
-            <select id="questionType">
-
-                <option value="Object Detection">
-                    Object Detection
-                </option>
-
-                <option value="Object Recognition">
-                    Object Recognition
-                </option>
-
-                <option value="Visual Understanding">
-                    Visual Understanding
-                </option>
-
-                <option value="Counting">
-                    Object Counting
-                </option>
-
-                <option value="Scene Understanding">
-                    Scene Understanding
-                </option>
-
-            </select>
-
-
-            <label>Number of Questions</label>
-
-            <input
-                type="number"
-                id="questionCount"
-                min="1"
-                max="20"
-                value="5"
-            >
-
-
-            <button class="primary-button"
-                onclick="generateQuestions()">
-
-                Generate Questions
-
-            </button>
-
-
-            <div id="questionResults"></div>
-
+            ${allQuestions.length
+                ? renderQuestionList(allQuestions)
+                : `<p>No questions generated yet. Generate an image first.</p>`
+            }
         </section>
-
     `;
-
 }
 
-
 // =============================================
-// GENERATE QUESTIONS WITH ANSWERS
-// =============================================
-
-function generateQuestions() {
-
-    const domain =
-        document.getElementById("questionDomain").value;
-
-    const type =
-        document.getElementById("questionType").value;
-
-    const count =
-        Number(document.getElementById("questionCount").value);
-
-    const result =
-        document.getElementById("questionResults");
-
-
-    if (imageTotal === 0) {
-
-        result.textContent =
-            "Please generate images first.";
-
-        return;
-
-    }
-
-
-    if (!Number.isInteger(count) || count < 1 || count > 20) {
-
-        result.textContent =
-            "Please select between 1 and 20 questions.";
-
-        return;
-
-    }
-
-
-    currentDomain = domain;
-
-    const questions = questionBank[domain];
-
-    questionTotal = count;
-
-    let questionHTML = "";
-
-
-    for (let i = 0; i < count; i++) {
-
-        const item =
-            questions[i % questions.length];
-
-
-        questionHTML += `
-
-            <div class="result-box">
-
-                <h3>Question ${i + 1}</h3>
-
-                <p>
-                    <b>Question:</b>
-                    ${item.q}
-                </p>
-
-                <p>
-                    <b>Expected Answer:</b>
-                    ${item.a}
-                </p>
-
-            </div>
-
-        `;
-
-    }
-
-
-    result.innerHTML = `
-
-        <h3>Generated Demo Questions</h3>
-
-        <p>
-            <b>Domain:</b>
-            ${domain}
-        </p>
-
-        <p>
-            <b>Category:</b>
-            ${currentCategory}
-        </p>
-
-        <p>
-            <b>Question Type:</b>
-            ${type}
-        </p>
-
-        ${questionHTML}
-
-
-        <p>
-            Note: These are illustrative demo examples.
-            They are not verified answers for your generated images.
-            Real questions and ground-truth answers must be
-            generated and verified against the images.
-        </p>
-
-    `;
-
-}
-
-
-// =============================================
-// EVALUATE MODELS PAGE
+// EVALUATION PAGE
 // =============================================
 
 function evaluationPage() {
-
     return `
-
         <section class="page-heading">
-
             <h1>Evaluate AI Models</h1>
-
-            <p>
-                Select AI models for benchmarking.
-            </p>
-
+            <p>Select AI models for benchmarking.</p>
         </section>
 
-
         <section class="panel">
-
             <label>Select AI Models</label>
 
             <select id="modelChoice" multiple size="5">
-
-                <option value="GPT Vision">
-                    GPT Vision
-                </option>
-
-                <option value="Gemini Vision">
-                    Gemini Vision
-                </option>
-
-                <option value="Claude Vision">
-                    Claude Vision
-                </option>
-
-                <option value="Llama Vision">
-                    Llama Vision
-                </option>
-
-                <option value="Other Vision Model">
-                    Other Vision Model
-                </option>
-
+                <option value="GPT Vision">GPT Vision</option>
+                <option value="Gemini Vision">Gemini Vision</option>
+                <option value="Claude Vision">Claude Vision</option>
+                <option value="Llama Vision">Llama Vision</option>
+                <option value="Other Vision Model">Other Vision Model</option>
             </select>
 
+            <p>Select multiple models using Ctrl + Click.</p>
+            <p><b>Currently integrated:</b> Llama Vision</p>
 
-            <p>
-                Select multiple models using Ctrl + Click.
-            </p>
-
-
-            <button class="primary-button"
+            <button class="primary-button" id="startEvaluationButton"
                 onclick="evaluateModels()">
-
                 Start Evaluation
-
             </button>
 
-
             <div id="evaluationResults"></div>
-
         </section>
-
     `;
-
 }
 
-
 // =============================================
-// EVALUATE MODELS FUNCTION
+// EVALUATE MODELS - LLAMA VISION
 // =============================================
 
-function evaluateModels() {
+async function evaluateModels() {
+    const select = document.getElementById("modelChoice");
+    const result = document.getElementById("evaluationResults");
+    const button = document.getElementById("startEvaluationButton");
 
-    const select =
-        document.getElementById("modelChoice");
+    if (!select || !result || !button) return;
 
+    const selectedModels = Array.from(select.selectedOptions)
+        .map(option => option.value);
 
-    const selectedModels =
-        Array.from(select.selectedOptions)
-            .map(option => option.value);
-
-
-    const result =
-        document.getElementById("evaluationResults");
-
-
-    if (imageTotal === 0 || questionTotal === 0) {
-
-        result.textContent =
-            "First generate images and questions.";
-
+    if (generatedImages.length === 0 || generatedQuestions.length === 0) {
+        result.innerHTML = `
+            <div class="result-box">
+                <p>First generate images and questions.</p>
+            </div>
+        `;
         return;
-
     }
-
 
     if (selectedModels.length === 0) {
-
-        result.textContent =
-            "Please select at least one AI model.";
-
+        result.innerHTML = `
+            <div class="result-box">
+                <p>Please select Llama Vision to start evaluation.</p>
+            </div>
+        `;
         return;
-
     }
 
+    if (!selectedModels.includes("Llama Vision")) {
+        result.innerHTML = `
+            <div class="result-box">
+                <p>Llama Vision is currently connected to the backend.</p>
+                <p>Please select Llama Vision to run the evaluation.</p>
+                <p>GPT, Gemini and Claude integration is not connected yet.</p>
+            </div>
+        `;
+        return;
+    }
 
     modelsSelectedTotal = selectedModels.length;
 
-
-    const modelHTML = selectedModels.map(model =>
-
-        `<p>✓ ${model} — Ready for API integration</p>`
-
-    ).join("");
-
+    button.disabled = true;
+    button.textContent = "Evaluating...";
 
     result.innerHTML = `
-
         <div class="result-box">
-
-            <h3>Evaluation Setup Ready!</h3>
-
-            <p>
-                <b>Generated Images:</b>
-                ${imageTotal}
-            </p>
-
-            <p>
-                <b>Questions:</b>
-                ${questionTotal}
-            </p>
-
-            <p>
-                <b>Selected Models:</b>
-            </p>
-
-            ${modelHTML}
-
-            <p>
-                Actual model responses and accuracy scores
-                are pending API integration.
-            </p>
-
+            <h3>Evaluation in Progress...</h3>
+            <p>Sending images and questions to Llama Vision.</p>
+            <p>Please wait. This may take some time.</p>
         </div>
-
     `;
 
+    try {
+        const allResults = [];
+
+        for (let i = 0; i < generatedImages.length; i++) {
+            const image = generatedImages[i];
+
+            for (let j = 0; j < image.questions.length; j++) {
+                const question = image.questions[j];
+
+                result.innerHTML = `
+                    <div class="result-box">
+                        <h3>Evaluation in Progress...</h3>
+                        <p>Evaluating image ${i + 1} of ${generatedImages.length}</p>
+                        <p>Question ${j + 1} of ${image.questions.length}</p>
+                        <p>Please wait...</p>
+                    </div>
+                `;
+
+                const response = await fetch(`${API_URL}/evaluate-image`, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        image_base64: image.image_base64,
+                        question: question.question,
+                        expected_answer: question.expected_answer
+                    })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(
+                        typeof data.detail === "string"
+                            ? data.detail
+                            : JSON.stringify(data.detail || data)
+                    );
+                }
+
+                const evaluation = data.evaluation || data;
+
+                if (evaluation.success === false) {
+                    throw new Error(
+                        evaluation.error || "Model evaluation failed."
+                    );
+                }
+
+                allResults.push({
+                    question: question.question,
+                    expected_answer: evaluation.expected_answer || question.expected_answer,
+                    predicted_answer: evaluation.predicted_answer || "",
+                    exact_match: Number(evaluation.exact_match || 0),
+                    similarity_score: Number(evaluation.similarity_score || 0),
+                    status: evaluation.status || "Needs Review"
+                });
+            }
+        }
+
+        if (allResults.length === 0) {
+            throw new Error("No evaluation results were returned.");
+        }
+
+        const totalQuestions = allResults.length;
+
+        const exactMatches = allResults.filter(
+            item => item.exact_match === 1
+        ).length;
+
+        const averageSimilarity = allResults.reduce(
+            (total, item) => total + item.similarity_score,
+            0
+        ) / totalQuestions;
+
+        const exactMatchRate = (exactMatches / totalQuestions) * 100;
+
+        const modelSummary = {
+            accuracy: Number(exactMatchRate.toFixed(2)),
+            average_similarity: Number(averageSimilarity.toFixed(2)),
+            total_questions: totalQuestions,
+            exact_matches: exactMatches,
+            results: allResults
+        };
+
+        evaluationResults = {
+            "Llama Vision": modelSummary
+        };
+
+        
+        // Send evaluation results to backend comparison endpoint
+        const compareResponse = await fetch(`${API_URL}/compare-models`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                model_results: {
+                    "Llama Vision": allResults
+                }
+            })
+        });
+
+
+
+        const compareData = await compareResponse.json();
+
+        if (!compareResponse.ok) {
+            throw new Error(
+                typeof compareData.detail === "string"
+                    ? compareData.detail
+                    : JSON.stringify(compareData.detail || compareData)
+            );
+        }
+
+        const bestModel =
+            compareData.best_model ||
+            compareData.comparison?.best_model ||
+            "Llama Vision";
+
+        displayEvaluationResults(
+            modelSummary,
+            bestModel,
+            compareData
+        );
+
+    } catch (error) {
+        console.error("Evaluation Error:", error);
+
+        result.innerHTML = `
+            <div class="result-box">
+                <h3>Evaluation Error</h3>
+                <p>${escapeHTML(error.message)}</p>
+                <p>Check that the backend is running and try again.</p>
+            </div>
+        `;
+
+    } finally {
+        button.disabled = false;
+        button.textContent = "Start Evaluation";
+    }
 }
 
+// =============================================
+// DISPLAY EVALUATION RESULTS
+// =============================================
+
+function displayEvaluationResults(summary, bestModel, compareData) {
+    const result = document.getElementById("evaluationResults");
+
+    if (!result) return;
+
+    const questionHTML = summary.results.map((item, index) => `
+        <div class="result-box">
+            <h3>Question ${index + 1}</h3>
+
+            <p><b>Question:</b> ${escapeHTML(item.question)}</p>
+
+            <p>
+                <b>Expected Answer:</b>
+                ${escapeHTML(item.expected_answer)}
+            </p>
+
+            <p>
+                <b>Predicted Answer:</b>
+                ${escapeHTML(item.predicted_answer)}
+            </p>
+
+            <p>
+                <b>Text Similarity:</b>
+                ${item.similarity_score.toFixed(2)}%
+            </p>
+
+            <p>
+                <b>Exact Match:</b>
+                ${item.exact_match === 1 ? "Yes" : "No"}
+            </p>
+
+            <p><b>Status:</b> ${escapeHTML(item.status)}</p>
+        </div>
+    `).join("");
+
+    result.innerHTML = `
+        <div class="result-box">
+            <h2>Evaluation Completed Successfully!</h2>
+
+            <p><b>Evaluated Model:</b> Llama Vision</p>
+            <p><b>Total Questions:</b> ${summary.total_questions}</p>
+            <p><b>Exact Matches:</b> ${summary.exact_matches}</p>
+            <p><b>Exact Match Rate:</b> ${summary.accuracy.toFixed(2)}%</p>
+            <p><b>Average Text Similarity:</b> ${summary.average_similarity.toFixed(2)}%</p>
+            <p><b>Best Model:</b> ${escapeHTML(bestModel)}</p>
+        </div>
+
+        <h2>Detailed Evaluation Results</h2>
+
+        ${questionHTML}
+
+        <p>
+            Note: Exact Match Rate checks whether the predicted answer
+            matches the expected answer after text normalization.
+            Text Similarity is a string similarity score, not semantic accuracy.
+        </p>
+    `;
+}
 
 // =============================================
-// RESULTS DASHBOARD
+// DASHBOARD
 // =============================================
 
 function dashboardPage() {
+    const llamaResults = evaluationResults["Llama Vision"];
 
     return `
-
         <section class="page-heading">
-
             <h1>Results Dashboard</h1>
-
-            <p>
-                Overview of your VisionBench project.
-            </p>
-
+            <p>Overview of your VisionBench project.</p>
         </section>
-
 
         <section class="stats-grid">
-
             <div class="feature-card">
-
                 <h2>${imageTotal}</h2>
-
                 <p>AI Generated Images</p>
-
             </div>
 
-
             <div class="feature-card">
-
                 <h2>${questionTotal}</h2>
-
-                <p>Demo Questions</p>
-
+                <p>AI Generated Questions</p>
             </div>
-
 
             <div class="feature-card">
-
                 <h2>${modelsSelectedTotal}</h2>
-
                 <p>Selected Models</p>
-
             </div>
-
         </section>
-
 
         <section class="panel">
-
             <h2>Project Progress</h2>
 
-            <p>
-                AI Image Generation:
-                ${imageTotal > 0 ? "Completed" : "Not Started"}
-            </p>
+            <p>AI Image Generation: ${imageTotal > 0 ? "Completed" : "Not Started"}</p>
+            <p>AI Question Generation: ${questionTotal > 0 ? "Completed" : "Not Started"}</p>
+            <p>Model Selection: ${modelsSelectedTotal > 0 ? "Started" : "Not Started"}</p>
+            <p>Actual Model Evaluation: ${llamaResults ? "Completed" : "Not Started"}</p>
 
-            <p>
-                Question Generation:
-                ${questionTotal > 0 ? "Started" : "Not Started"}
-            </p>
-
-            <p>
-                Model Selection:
-                ${modelsSelectedTotal > 0 ? "Started" : "Not Started"}
-            </p>
-
-            <p>
-                Actual Model Evaluation: Pending API Integration
-            </p>
-
+            ${llamaResults ? `
+                <div class="result-box">
+                    <h3>Llama Vision Results</h3>
+                    <p><b>Exact Match Rate:</b> ${llamaResults.accuracy.toFixed(2)}%</p>
+                    <p><b>Average Text Similarity:</b> ${llamaResults.average_similarity.toFixed(2)}%</p>
+                    <p><b>Total Questions Evaluated:</b> ${llamaResults.total_questions}</p>
+                </div>
+            ` : `
+                <p>Complete model evaluation to view your results here.</p>
+            `}
         </section>
-
     `;
-
 }
 
+// =============================================
+// SAFE TEXT DISPLAY
+// =============================================
+
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+    })[char]);
+}
 
 // =============================================
 // PAGE NAVIGATION
 // =============================================
 
 function openPage(page) {
-
-    const content =
-        document.getElementById("pageContent");
-
+    const content = document.getElementById("pageContent");
 
     const pages = {
-
         home: homePage,
-
         images: imagesPage,
-
         questions: questionsPage,
-
         evaluation: evaluationPage,
-
         dashboard: dashboardPage
-
     };
-
 
     if (!pages[page]) return;
 
-
     content.innerHTML = pages[page]();
 
-
     document.querySelectorAll(".nav-link").forEach(button => {
-
         button.classList.toggle(
             "active",
             button.dataset.page === page
         );
-
     });
 
-
     if (page === "images") {
-
         updateCategoryOptions();
-
 
         document.getElementById("imageDomain")
             .addEventListener("change", updateCategoryOptions);
 
         document.getElementById("imageCategory")
             .addEventListener("change", function () {
-
                 currentCategory = this.value;
-
             });
-
     }
-
 
     addRecent(page);
 
-
     if (window.innerWidth <= 768) {
-
         document.getElementById("sidebar")
-            .classList.remove("open");
-
+            ?.classList.remove("open");
     }
 
-
     window.scrollTo(0, 0);
-
 }
-
 
 // =============================================
 // RECENT ACTIVITY
 // =============================================
 
 function addRecent(page) {
-
     let recentPages = JSON.parse(
-
         localStorage.getItem("visionRecentPages") || "[]"
-
     );
 
-
-    recentPages = recentPages.filter(
-        item => item !== page
-    );
-
-
+    recentPages = recentPages.filter(item => item !== page);
     recentPages.unshift(page);
-
     recentPages = recentPages.slice(0, 5);
 
-
     localStorage.setItem(
-
         "visionRecentPages",
-
         JSON.stringify(recentPages)
-
     );
 
-
     renderRecent();
-
 }
 
-
 function renderRecent() {
-
-    const recentList =
-        document.getElementById("recentList");
-
+    const recentList = document.getElementById("recentList");
 
     if (!recentList) return;
 
-
     const recentPages = JSON.parse(
-
         localStorage.getItem("visionRecentPages") || "[]"
-
     );
-
 
     recentList.innerHTML = "";
 
-
     recentPages.forEach(page => {
-
         if (!pageNames[page]) return;
 
-
-        const button =
-            document.createElement("button");
-
-
+        const button = document.createElement("button");
         button.className = "recent-item";
-
         button.textContent = "• " + pageNames[page];
 
-
-        button.addEventListener("click", () => {
-
-            openPage(page);
-
-        });
-
+        button.addEventListener("click", () => openPage(page));
 
         recentList.appendChild(button);
-
     });
-
 }
 
-
 // =============================================
-// SIDEBAR MENU
+// SIDEBAR
 // =============================================
 
-const menuButton =
-    document.getElementById("menuButton");
-
-const sidebar =
-    document.getElementById("sidebar");
-
-const mainArea =
-    document.querySelector(".main-area");
-
+const menuButton = document.getElementById("menuButton");
+const sidebar = document.getElementById("sidebar");
+const mainArea = document.querySelector(".main-area");
 
 if (menuButton && sidebar && mainArea) {
-
     menuButton.addEventListener("click", () => {
-
         if (window.innerWidth <= 768) {
-
             sidebar.classList.toggle("open");
-
         } else {
-
             sidebar.classList.toggle("closed");
-
             mainArea.classList.toggle("expanded");
-
         }
-
     });
-
 }
-
 
 // =============================================
 // DARK MODE
 // =============================================
 
-const themeButton =
-    document.getElementById("themeButton");
-
+const themeButton = document.getElementById("themeButton");
 
 function setTheme(isDark) {
-
     document.body.classList.toggle("dark", isDark);
 
-
     if (themeButton) {
-
         themeButton.textContent = isDark
-
             ? "☀️ Switch to Light Mode"
-
             : "🌙 Switch to Dark Mode";
-
     }
 
-
     localStorage.setItem(
-
         "visionTheme",
-
         isDark ? "dark" : "light"
-
     );
-
 }
-
 
 if (themeButton) {
-
     themeButton.addEventListener("click", () => {
-
-        const isDark =
-            !document.body.classList.contains("dark");
-
+        const isDark = !document.body.classList.contains("dark");
         setTheme(isDark);
-
     });
-
 }
-
 
 // =============================================
 // INITIALIZE WEBSITE
 // =============================================
 
-const savedTheme =
-    localStorage.getItem("visionTheme");
-
+const savedTheme = localStorage.getItem("visionTheme");
 
 setTheme(savedTheme === "dark");
-
-
 renderRecent();
 
-
 document.querySelectorAll(".nav-link").forEach(button => {
-
     button.addEventListener("click", () => {
-
         openPage(button.dataset.page);
-
     });
-
 });
-
 
 openPage("home");
